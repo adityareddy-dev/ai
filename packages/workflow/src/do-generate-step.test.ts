@@ -80,6 +80,29 @@ describe('doGenerateStep', () => {
     expect(recorded.join('')).toContain('[redacted]');
   });
 
+  it('keeps only the origin of the request URL', async () => {
+    const model = new MockLanguageModelV4({
+      doGenerate: {
+        ...success,
+        request: {
+          body: { model: 'test-model' },
+          url: 'https://user:test-secret@model.example.test:8443/v1/responses?key=test-secret',
+        },
+      },
+    });
+    const result = await doGenerateStep(
+      prompt,
+      model,
+      {},
+      { include: { requestBody: true } },
+    );
+    if (result.aborted) throw new Error('Unexpected abort');
+    expect(result.raw.generation?.request).toEqual({
+      body: { model: 'test-model' },
+      url: 'https://model.example.test:8443',
+    });
+  });
+
   afterEach(() => {
     vi.restoreAllMocks();
     vi.useRealTimers();

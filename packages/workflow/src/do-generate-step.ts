@@ -13,6 +13,7 @@ import {
   prepareToolChoice,
   prepareTools,
   resolveLanguageModel,
+  sanitizeRequestMetadata,
 } from 'ai/internal';
 import { languageModelPromptToModelMessages } from './language-model-prompt-to-model-messages.js';
 import { createModelCallTimeouts } from './model-call-timeouts.js';
@@ -345,7 +346,9 @@ async function generateModelCall(
         provider: model.provider,
         modelId: model.modelId,
         responseTimeMs,
-        request: options.include?.requestBody ? response.request : undefined,
+        request: options.include?.requestBody
+          ? sanitizeRequestMetadata(response.request)
+          : undefined,
       },
     },
     providerExecutedToolResults,

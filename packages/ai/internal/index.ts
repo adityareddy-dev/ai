@@ -38,6 +38,7 @@ export { mergeCallbacks } from '../src/util/merge-callbacks';
 export { mergeObjects } from '../src/util/merge-objects';
 export { createTelemetryDispatcher } from '../src/telemetry/create-telemetry-dispatcher';
 export { filterIncludedContext } from '../src/telemetry/filter-included-context';
+export { sanitizeRequestMetadata } from '../src/telemetry/get-request-origin';
 export { createRestrictedTelemetryDispatcher } from '../src/generate-text/restricted-telemetry-dispatcher';
 export { DefaultStepResult } from '../src/generate-text/step-result';
 export { parseToolCall } from '../src/generate-text/parse-tool-call';
