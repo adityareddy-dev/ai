@@ -16,7 +16,8 @@ import {
   TestResponseController,
 } from '@ai-sdk/test-server/with-vitest';
 import fs from 'node:fs';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createOpenAI } from '../openai-provider';
 import { OpenAIResponsesLanguageModel } from './openai-responses-language-model';
 import { type OpenAILanguageModelResponsesOptions } from './openai-responses-language-model-options';
 import type { OpenaiResponsesTextProviderMetadata } from './openai-responses-provider-metadata';
@@ -14526,3 +14527,44 @@ describe('replayed additionalTools', () => {
     ]);
   });
 });
+
+it.each(['generate', 'stream'] as const)(
+  'reports the custom HTTP request URL for %s',
+  async mode => {
+    const url = 'https://model.example.test:8443/private/v1/responses';
+    const response = {
+      id: 'resp_test',
+      created_at: 1,
+      model: 'test-model',
+      output: [
+        {
+          type: 'message',
+          role: 'assistant',
+          id: 'msg_test',
+          content: [{ type: 'output_text', text: 'hello', annotations: [] }],
+        },
+      ],
+      usage: { input_tokens: 2, output_tokens: 1 },
+    };
+    const fetch = vi.fn(async (_url: RequestInfo | URL) =>
+      mode === 'generate'
+        ? Response.json(response)
+        : new Response(
+            `data: ${JSON.stringify({ type: 'response.completed', response })}\n\n`,
+            { headers: { 'content-type': 'text/event-stream' } },
+          ),
+    );
+    const provider = createOpenAI({
+      apiKey: 'test-only',
+      baseURL: 'https://model.example.test:8443/private/v1',
+      fetch,
+    });
+    const model = provider('test-model');
+    const result =
+      mode === 'generate'
+        ? await model.doGenerate({ prompt: TEST_PROMPT })
+        : await model.doStream({ prompt: TEST_PROMPT });
+    expect(result.request?.url).toBe(url);
+    expect(fetch.mock.calls[0][0]).toBe(url);
+  },
+);

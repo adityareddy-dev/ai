@@ -127,11 +127,12 @@ endpoint. `OpenTelemetry` records its host as `server.address` and its port as
 `server.port` on the `chat` span. This includes default ports (443 for HTTPS and
 80 for HTTP) and works when input and output recording are disabled.
 
-OpenAI Chat reports this information for both `generateText` and `streamText`,
-including custom `baseURL` settings. Azure Chat and Bedrock Mantle Chat reuse
-this adapter and also report their configured endpoint. Other providers leave these attributes
-unset until they report their endpoint; no destination is inferred from the
-provider or model name, including an unknown backend behind an intermediary.
+OpenAI Responses and OpenAI Chat report this information for both `generateText`
+and `streamText`, including custom `baseURL` settings. Azure and Bedrock Mantle
+Responses and Chat models reuse these adapters and also report their configured
+endpoint. Other models leave these attributes unset until they report their
+endpoint; no destination is inferred from the provider or model name, including
+an unknown backend behind an intermediary.
 
 The model-call end event's optional `request.url` contains only the HTTP origin.
 Credentials, paths, queries, and fragments are removed before telemetry events
