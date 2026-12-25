@@ -3140,6 +3140,31 @@ describe('OpenTelemetry', () => {
       `);
     });
 
+    it('records the requested dimensions on both embedding spans', async () => {
+      const sdkTrace = createSdkTracer();
+      integration = new OpenTelemetry({ tracer: sdkTrace.tracer });
+      const model = new MockEmbeddingModelV4({
+        provider: 'openai',
+        modelId: 'text-embedding-model',
+        doEmbed: async ({ values }) => ({
+          embeddings: values.map(() => [0.1, 0.2, 0.3]),
+          usage: { tokens: 14 },
+          warnings: [],
+        }),
+      });
+      const telemetry = { integrations: integration };
+
+      await embed({ model, value: 'sunny', dimensions: 256, telemetry });
+      await embedMany({ model, values: ['day'], dimensions: 512, telemetry });
+      await embed({ model, value: 'beach', telemetry });
+
+      expect(
+        sdkTrace.exporter
+          .getFinishedSpans()
+          .map(span => span.attributes['gen_ai.embeddings.dimension.count']),
+      ).toEqual([256, 256, 512, 512, undefined, undefined]);
+    });
+
     it('omits usage attributes when the provider does not return usage', async () => {
       const sdkTrace = createSdkTracer();
       integration = new OpenTelemetry({ tracer: sdkTrace.tracer });

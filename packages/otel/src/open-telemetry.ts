@@ -960,6 +960,7 @@ export class OpenTelemetry implements Telemetry {
       'gen_ai.operation.name': operationName,
       'gen_ai.provider.name': providerName,
       'gen_ai.request.model': event.modelId,
+      'gen_ai.embeddings.dimension.count': event.dimensions,
       ...baseSupplementalAttributes,
       ...selectSupplementalAttributes(telemetry, this.supplementalAttributes, {
         embedding: isMany
@@ -1854,6 +1855,7 @@ export class OpenTelemetry implements Telemetry {
       'gen_ai.operation.name': 'embeddings',
       'gen_ai.provider.name': providerName,
       'gen_ai.request.model': state.modelId,
+      'gen_ai.embeddings.dimension.count': event.dimensions,
       ...state.baseSupplementalAttributes,
       ...selectSupplementalAttributes(telemetry, this.supplementalAttributes, {
         embedding: {
