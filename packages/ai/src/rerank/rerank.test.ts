@@ -1,4 +1,5 @@
 import {
+  APICallError,
   InvalidResponseDataError,
   type RerankingModelV4CallOptions,
 } from '@ai-sdk/provider';
@@ -42,6 +43,35 @@ describe('rerank', () => {
         expect(onEnd).not.toHaveBeenCalled();
       },
     );
+  });
+
+  describe('telemetry integrations', () => {
+    it('should report one model call when the request is retried', async () => {
+      const onRerankStart = vi.fn();
+      const onRerankEnd = vi.fn();
+      const doRerank = vi
+        .fn(async () => ({ ranking: [{ index: 0, relevanceScore: 0.9 }] }))
+        .mockRejectedValueOnce(
+          new APICallError({
+            message: 'Rate limited',
+            url: 'https://example.com',
+            requestBodyValues: {},
+            statusCode: 429,
+            responseHeaders: { 'retry-after-ms': '0' },
+          }),
+        );
+
+      await rerank({
+        model: new MockRerankingModelV4({ doRerank }),
+        documents: ['a', 'b'],
+        query: 'q',
+        telemetry: { integrations: { onRerankStart, onRerankEnd } },
+      });
+
+      expect(doRerank).toHaveBeenCalledTimes(2);
+      expect(onRerankStart).toHaveBeenCalledOnce();
+      expect(onRerankEnd).toHaveBeenCalledOnce();
+    });
   });
 
   describe('rerank with string documents', () => {

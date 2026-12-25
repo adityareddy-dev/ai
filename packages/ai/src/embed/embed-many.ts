@@ -254,23 +254,23 @@ export async function embedMany<
           maxInputBytesPerCall != null && maxInputBytesPerCall !== Infinity;
 
         if (values.length > 0 && !hasEmbeddingLimit && !hasInputByteLimit) {
+          const embedCallId = generateCallId();
+
+          await notify({
+            event: {
+              callId,
+              embedCallId,
+              operationId: 'ai.embedMany.doEmbed',
+              provider: model.provider,
+              modelId: model.modelId,
+              values,
+              dimensions,
+            },
+            callbacks: [telemetryDispatcher.onEmbedStart],
+          });
+
           const { embeddings, usage, warnings, response, providerMetadata } =
             await retry(async () => {
-              const embedCallId = generateCallId();
-
-              await notify({
-                event: {
-                  callId,
-                  embedCallId,
-                  operationId: 'ai.embedMany.doEmbed',
-                  provider: model.provider,
-                  modelId: model.modelId,
-                  values,
-                  dimensions,
-                },
-                callbacks: [telemetryDispatcher.onEmbedStart],
-              });
-
               const modelResponse = await model.doEmbed({
                 values,
                 dimensions,
@@ -385,22 +385,22 @@ export async function embedMany<
                   })
                 : providerOptions;
 
+              const embedCallId = generateCallId();
+
+              await notify({
+                event: {
+                  callId,
+                  embedCallId,
+                  operationId: 'ai.embedMany.doEmbed',
+                  provider: model.provider,
+                  modelId: model.modelId,
+                  values: chunk,
+                  dimensions,
+                },
+                callbacks: [telemetryDispatcher.onEmbedStart],
+              });
+
               const result = await retry(async () => {
-                const embedCallId = generateCallId();
-
-                await notify({
-                  event: {
-                    callId,
-                    embedCallId,
-                    operationId: 'ai.embedMany.doEmbed',
-                    provider: model.provider,
-                    modelId: model.modelId,
-                    values: chunk,
-                    dimensions,
-                  },
-                  callbacks: [telemetryDispatcher.onEmbedStart],
-                });
-
                 const modelResponse = await model.doEmbed({
                   values: chunk,
                   dimensions,

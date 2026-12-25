@@ -741,9 +741,9 @@ For `embed` and `embedMany`, the integration records spans with `CLIENT` kind:
   - `gen_ai.provider.name`: the provider
   - `gen_ai.request.model`: the requested model ID
 
-- **`embeddings {modelId}`** (inner span): one span per provider request,
-  nested under the root span. `embed` creates one inner span. `embedMany`
-  creates one inner span per provider batch call.
+- **`embeddings {modelId}`** (inner span): one span per provider call,
+  including retries, nested under the root span. `embed` creates one inner
+  span. `embedMany` creates one inner span per provider batch call.
 
   Initial attributes:
   - `gen_ai.operation.name`: `"embeddings"`
@@ -767,7 +767,7 @@ For `rerank`, the integration records spans with `CLIENT` kind:
   - `gen_ai.provider.name`: the provider
   - `gen_ai.request.model`: the requested model ID
 
-- **`rerank {modelId}`** (inner span): one span per provider rerank call, nested under the root span.
+- **`rerank {modelId}`** (inner span): one span per provider rerank call, including retries, nested under the root span.
 
   Initial attributes:
   - `gen_ai.operation.name`: `"rerank"`

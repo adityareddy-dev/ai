@@ -1,4 +1,5 @@
 import {
+  APICallError,
   InvalidResponseDataError,
   type EmbeddingModelV4,
 } from '@ai-sdk/provider';
@@ -39,6 +40,54 @@ const testValues = [
   'rainy afternoon in the city',
   'snowy night in the mountains',
 ];
+
+describe('telemetry integrations', () => {
+  it.each([
+    { name: 'a single call', maxEmbeddingsPerCall: Infinity, calls: 1 },
+    { name: 'one of several chunks', maxEmbeddingsPerCall: 1, calls: 3 },
+  ])(
+    'should report each model call once when $name is retried',
+    async ({ maxEmbeddingsPerCall, calls }) => {
+      const onEmbedStart = vi.fn();
+      const onEmbedEnd = vi.fn();
+      const doEmbed = vi
+        .fn(async ({ values }: { values: Array<string> }) => ({
+          embeddings: values.map(() => dummyEmbeddings[0]),
+          warnings: [],
+        }))
+        .mockRejectedValueOnce(
+          new APICallError({
+            message: 'Rate limited',
+            url: 'https://example.com',
+            requestBodyValues: {},
+            statusCode: 429,
+            responseHeaders: { 'retry-after-ms': '0' },
+          }),
+        );
+
+      await embedMany({
+        model: new MockEmbeddingModelV4({
+          maxEmbeddingsPerCall,
+          supportsParallelCalls: true,
+          doEmbed,
+        }),
+        values: testValues,
+        telemetry: { integrations: { onEmbedStart, onEmbedEnd } },
+      });
+
+      const callIds = (callback: typeof onEmbedStart) =>
+        callback.mock.calls.map(([event]) => event.embedCallId).sort();
+
+      expect(doEmbed).toHaveBeenCalledTimes(calls + 1);
+      expect(onEmbedStart).toHaveBeenCalledTimes(calls);
+      expect(new Set(callIds(onEmbedStart)).size).toBe(calls);
+      expect(callIds(onEmbedEnd)).toEqual(callIds(onEmbedStart));
+      expect(onEmbedStart.mock.calls.map(([event]) => event.values)).toEqual(
+        calls === 1 ? [testValues] : testValues.map(value => [value]),
+      );
+    },
+  );
+});
 
 describe('error handling', () => {
   it('should reject an embedding count mismatch in a single call', async () => {

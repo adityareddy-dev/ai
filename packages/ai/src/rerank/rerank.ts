@@ -262,22 +262,22 @@ export async function rerank<
       });
 
       try {
+        await notify({
+          event: {
+            callId,
+            operationId: 'ai.rerank.doRerank',
+            provider: model.provider,
+            modelId: model.modelId,
+            documents,
+            documentsType: documentsToSend.type,
+            query,
+            topN,
+          },
+          callbacks: [telemetryDispatcher.onRerankStart],
+        });
+
         const { ranking, response, providerMetadata, warnings } = await retry(
           async () => {
-            await notify({
-              event: {
-                callId,
-                operationId: 'ai.rerank.doRerank',
-                provider: model.provider,
-                modelId: model.modelId,
-                documents,
-                documentsType: documentsToSend.type,
-                query,
-                topN,
-              },
-              callbacks: [telemetryDispatcher.onRerankStart],
-            });
-
             const modelResponse = await model.doRerank({
               documents: documentsToSend,
               query,

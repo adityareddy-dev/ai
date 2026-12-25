@@ -212,23 +212,23 @@ export async function embed<
       });
 
       try {
+        const embedCallId = generateCallId();
+
+        await notify({
+          event: {
+            callId,
+            embedCallId,
+            operationId: 'ai.embed.doEmbed',
+            provider: model.provider,
+            modelId: model.modelId,
+            values: [value],
+            dimensions,
+          },
+          callbacks: [telemetryDispatcher.onEmbedStart],
+        });
+
         const { embedding, usage, warnings, response, providerMetadata } =
           await retry(async () => {
-            const embedCallId = generateCallId();
-
-            await notify({
-              event: {
-                callId,
-                embedCallId,
-                operationId: 'ai.embed.doEmbed',
-                provider: model.provider,
-                modelId: model.modelId,
-                values: [value],
-                dimensions,
-              },
-              callbacks: [telemetryDispatcher.onEmbedStart],
-            });
-
             const modelResponse = await model.doEmbed({
               values: [value],
               dimensions,

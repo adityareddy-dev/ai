@@ -87,13 +87,13 @@ export type EmbedEndEvent<RUNTIME_CONTEXT extends Context = Context> = {
  * Event fired when an individual embedding model call (inner operation doEmbed) begins.
  *
  * For `embed`, there is one call. For `embedMany`, there may be multiple
- * calls when values are chunked.
+ * calls when values are chunked. A call includes any provider retries.
  */
 export type EmbeddingModelCallStartEvent = {
   /** Unique identifier for this embed call, used to correlate events. */
   readonly callId: string;
 
-  /** Unique identifier for this individual doEmbed invocation, used to correlate start/finish within parallel chunks. */
+  /** Unique identifier for this embedding model call, including any retries, used to correlate start/finish within parallel chunks. */
   readonly embedCallId: string;
 
   /** Identifies the inner operation (e.g. 'ai.embed.doEmbed' or 'ai.embedMany.doEmbed'). */
@@ -121,7 +121,7 @@ export type EmbeddingModelCallEndEvent = {
   /** Unique identifier for this embed call, used to correlate events. */
   readonly callId: string;
 
-  /** Unique identifier for this individual doEmbed invocation, used to correlate start/finish within parallel chunks. */
+  /** Unique identifier for this embedding model call, including any retries, used to correlate start/finish within parallel chunks. */
   readonly embedCallId: string;
 
   /** Identifies the inner operation (e.g. 'ai.embed.doEmbed' or 'ai.embedMany.doEmbed'). */

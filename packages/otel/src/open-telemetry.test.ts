@@ -29,6 +29,7 @@ import {
 } from '@opentelemetry/sdk-metrics';
 import { z } from 'zod/v4';
 import {
+  APICallError,
   DownloadError,
   embed,
   embedMany,
@@ -39,6 +40,7 @@ import {
   generateObject,
   generateText,
   isStepCount,
+  rerank,
   streamObject,
   streamText,
   tool,
@@ -50,6 +52,7 @@ import {
   Experimental_ExtractionMockModelV4,
   MockEmbeddingModelV4,
   MockLanguageModelV4,
+  MockRerankingModelV4,
 } from 'ai/test';
 import { OpenTelemetryIdGenerator } from './durable-span-ids';
 import { OpenTelemetry, type EnrichSpan } from './open-telemetry';
@@ -3165,6 +3168,56 @@ describe('OpenTelemetry', () => {
       for (const span of sdkTrace.exporter.getFinishedSpans()) {
         expect('gen_ai.usage.input_tokens' in span.attributes).toBe(false);
       }
+    });
+  });
+
+  describe('retried embed and rerank calls', () => {
+    const rateLimited = new APICallError({
+      message: 'Rate limited',
+      url: 'https://example.com',
+      requestBodyValues: {},
+      statusCode: 429,
+      responseHeaders: { 'retry-after-ms': '0' },
+    });
+
+    it.each([
+      {
+        name: 'embed',
+        call: (integrations: Telemetry) =>
+          embed({
+            model: new MockEmbeddingModelV4({
+              doEmbed: vi
+                .fn(async () => ({ embeddings: [[0.1, 0.2]], warnings: [] }))
+                .mockRejectedValueOnce(rateLimited),
+            }),
+            value: 'sunny day at the beach',
+            telemetry: { integrations },
+          }),
+      },
+      {
+        name: 'rerank',
+        call: (integrations: Telemetry) =>
+          rerank({
+            model: new MockRerankingModelV4({
+              doRerank: vi
+                .fn(async () => ({
+                  ranking: [{ index: 0, relevanceScore: 0.9 }],
+                }))
+                .mockRejectedValueOnce(rateLimited),
+            }),
+            documents: ['sunny day at the beach'],
+            query: 'beach',
+            telemetry: { integrations },
+          }),
+      },
+    ])('ends every span when $name is retried', async ({ call }) => {
+      const sdkTrace = createSdkTracer();
+      const startSpan = vi.spyOn(sdkTrace.tracer, 'startSpan');
+
+      await call(new OpenTelemetry({ tracer: sdkTrace.tracer }));
+
+      expect(startSpan).toHaveBeenCalledTimes(2);
+      expect(sdkTrace.exporter.getFinishedSpans()).toHaveLength(2);
     });
   });
 

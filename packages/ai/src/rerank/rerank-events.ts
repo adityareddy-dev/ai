@@ -93,6 +93,8 @@ export type RerankEndEvent<RUNTIME_CONTEXT extends Context = Context> = {
 
 /**
  * Event fired when an individual reranking model call (inner doRerank) begins.
+ *
+ * The call includes any provider retries.
  */
 export type RerankingModelCallStartEvent = {
   /** Unique identifier for this rerank call, used to correlate events. */

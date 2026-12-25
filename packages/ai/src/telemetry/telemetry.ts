@@ -308,7 +308,7 @@ export interface Telemetry {
   /**
    * Called when an individual embedding model call (doEmbed) begins.
    * For `embed`, there is one call. For `embedMany`, there may be multiple
-   * calls when values are chunked.
+   * calls when values are chunked. A call includes any provider retries.
    */
   onEmbedStart?: Callback<InferTelemetryEvent<EmbeddingModelCallStartEvent>>;
 
@@ -320,7 +320,8 @@ export interface Telemetry {
 
   /**
    * Called when an individual reranking model call (doRerank) begins.
-   * There is one call per `rerank` invocation.
+   * There is one call per `rerank` invocation, which includes any provider
+   * retries.
    */
   onRerankStart?: Callback<InferTelemetryEvent<RerankingModelCallStartEvent>>;
 

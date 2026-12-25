@@ -1,4 +1,4 @@
-import type { EmbeddingModelV4 } from '@ai-sdk/provider';
+import { APICallError, type EmbeddingModelV4 } from '@ai-sdk/provider';
 import assert from 'node:assert';
 import {
   afterEach,
@@ -68,6 +68,38 @@ describe('result.embedding', () => {
     expect(model.doEmbedCalls).toHaveLength(1);
     expect(onEnd).not.toHaveBeenCalled();
     expect(onError).toHaveBeenCalledOnce();
+  });
+});
+
+describe('telemetry integrations', () => {
+  it('should report one model call when the request is retried', async () => {
+    const onEmbedStart = vi.fn();
+    const onEmbedEnd = vi.fn();
+    const doEmbed = vi
+      .fn(mockEmbed([testValue], [dummyEmbedding]))
+      .mockRejectedValueOnce(
+        new APICallError({
+          message: 'Rate limited',
+          url: 'https://example.com',
+          requestBodyValues: {},
+          statusCode: 429,
+          responseHeaders: { 'retry-after-ms': '0' },
+        }),
+      );
+
+    await embed({
+      model: new MockEmbeddingModelV4({ doEmbed }),
+      value: testValue,
+      telemetry: { integrations: { onEmbedStart, onEmbedEnd } },
+    });
+
+    expect(doEmbed).toHaveBeenCalledTimes(2);
+    expect(onEmbedStart).toHaveBeenCalledOnce();
+    expect(onEmbedEnd).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        embedCallId: onEmbedStart.mock.calls[0][0].embedCallId,
+      }),
+    );
   });
 });
 
